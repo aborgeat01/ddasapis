@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{hub/layout :: html(view='hub/system-detail', pageTitle=${system.name})}">
+<body>
+<th:block th:fragment="content">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/hub}">Dashboard</a></li>
+            <li class="breadcrumb-item active" th:text="${system.name}">Sistema</li>
+        </ol>
+    </nav>
+
+    <!-- Cabecera del sistema -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div class="d-flex align-items-center gap-3 mb-2">
+                        <h3 class="mb-0" th:text="${system.name}">Nombre del Sistema</h3>
+                        <span th:if="${system.isActive}" class="badge badge-active fs-6">
+                            <i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>Activo
+                        </span>
+                        <span th:unless="${system.isActive}" class="badge badge-inactive fs-6">
+                            <i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>Inactivo
+                        </span>
+                    </div>
+                    <p class="text-muted mb-3" th:text="${system.description}" th:if="${system.description}">Descripción</p>
+
+                    <div class="row g-3">
+                        <div class="col-auto">
+                            <small class="text-muted d-block">Código</small>
+                            <code class="fs-6" th:text="${system.code}">CODE</code>
+                        </div>
+                        <div class="col-auto">
+                            <small class="text-muted d-block">Tipo</small>
+                            <span class="badge bg-secondary bg-opacity-10 text-dark" th:text="${system.systemType}">TYPE</span>
+                        </div>
+                        <div class="col-auto">
+                            <small class="text-muted d-block">Autenticación</small>
+                            <span class="badge bg-info bg-opacity-10 text-info-emphasis" th:text="${system.authType}">AUTH</span>
+                        </div>
+                        <div class="col-auto">
+                            <small class="text-muted d-block">URL Base</small>
+                            <span class="font-monospace" th:text="${system.baseUrl}">URL</span>
+                        </div>
+                        <div class="col-auto">
+                            <small class="text-muted d-block">Registrado</small>
+                            <span th:text="${#temporals.format(system.createdAt, 'dd/MM/yyyy HH:mm')}" th:if="${system.createdAt}">fecha</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Acciones principales -->
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                    <div class="d-flex flex-column gap-2 align-items-md-end">
+                        <form th:if="${hasConnector}" th:action="@{/hub/systems/{code}/test(code=${system.code})}" method="post">
+                            <button type="submit" class="btn btn-outline-success">
+                                <i class="bi bi-wifi me-1"></i>Probar Conexión
+                            </button>
+                        </form>
+                        <form th:if="${hasConnector}" th:action="@{/hub/systems/{code}/actions/LOGIN(code=${system.code})}" method="post">
+                            <button type="submit" class="btn btn-hub-primary">
+                                <i class="bi bi-box-arrow-in-right me-1"></i>Ingresar al Sistema
+                            </button>
+                        </form>
+                        <div th:unless="${hasConnector}" class="alert alert-warning py-2 px-3 mb-0 small">
+                            <i class="bi bi-exclamation-triangle me-1"></i>
+                            No hay conector disponible para este tipo de sistema.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resultado de la última acción (si se recibió por Flash) -->
+    <div th:if="${actionAttributes}" class="card mb-4 border-start border-success border-3">
+        <div class="card-body">
+            <h6 class="card-title text-success">
+                <i class="bi bi-check2-circle me-1"></i>Resultado de la Acción
+            </h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-borderless mb-0">
+                    <tbody>
+                        <tr th:each="entry : ${actionAttributes}">
+                            <td class="text-muted fw-medium" style="width: 200px;" th:text="${entry.key}">key</td>
+                            <td><code th:text="${entry.value}">value</code></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjeta Especial GeoVictoria (User / Password / No Auth) -->
+    <div th:if="${system.systemType.name() == 'GEOVICTORIA'}" class="card mb-4 border-start border-primary border-4 shadow-sm">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="mb-0 text-primary">
+                    <i class="bi bi-shield-lock-fill me-2"></i>Credenciales de Conexión GeoVictoria
+                </h5>
+                <small class="text-muted">
+                    Autenticación vía <code>POST https://customerapi.geovictoria.com/api/v1/Login</code> &bull; Método: <strong>No Auth</strong>
+                </small>
+            </div>
+            <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2">
+                <i class="bi bi-code-slash me-1"></i>Payload: {"User", "Password"}
+            </span>
+        </div>
+        <div class="card-body">
+            <p class="small text-muted mb-3">
+                Para conectar con GeoVictoria se envía un método <strong>POST</strong> con el JSON exacto de credenciales y cabecera <strong>No Auth</strong>. Ingrese los datos a continuación para guardarlos y probar la conexión:
+            </p>
+            <form th:action="@{/hub/systems/{code}/geovictoria-credentials(code=${system.code})}" method="post">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label fw-medium small">
+                            <i class="bi bi-person-fill text-muted me-1"></i>User <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" name="user" class="form-control" placeholder="Ej: e28a08" required>
+                        <div class="form-text">Campo <code>"User"</code> del JSON de login.</div>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-medium small">
+                            <i class="bi bi-key-fill text-muted me-1"></i>Password <span class="text-danger">*</span>
+                        </label>
+                        <input type="password" name="password" class="form-control" placeholder="Ej: ca7c46de" required>
+                        <div class="form-text">Campo <code>"Password"</code> (se almacena cifrado con AES-256).</div>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-hub-primary w-100">
+                            <i class="bi bi-save me-1"></i>Guardar
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Configuraciones -->
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-sliders me-2 text-primary"></i>Configuraciones / Credenciales
+                    </h5>
+                    <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#addConfigForm">
+                        <i class="bi bi-plus-lg me-1"></i>Agregar
+                    </button>
+                </div>
+
+                <!-- Formulario colapsable para agregar config -->
+                <div class="collapse" id="addConfigForm">
+                    <div class="card-body border-bottom bg-light">
+                        <form th:action="@{/hub/systems/{code}/configs(code=${system.code})}" method="post">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-medium">Clave</label>
+                                    <input type="text" name="configKey" class="form-control form-control-sm"
+                                           placeholder="ej: api_key" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-medium">Valor</label>
+                                    <input type="text" name="configValue" class="form-control form-control-sm"
+                                           placeholder="ej: mi_clave_secreta" required>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="form-check mt-4">
+                                        <input class="form-check-input" type="checkbox" name="isSecret" value="true" id="isSecretCheck">
+                                        <label class="form-check-label small" for="isSecretCheck">
+                                            <i class="bi bi-lock me-1"></i>Secreto
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <button type="submit" class="btn btn-hub-primary btn-sm w-100">
+                                        <i class="bi bi-save me-1"></i>Guardar
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card-body p-0">
+                    <!-- Sin configuraciones -->
+                    <div th:if="${#lists.isEmpty(system.configs)}" class="text-center py-4">
+                        <i class="bi bi-gear text-muted" style="font-size: 2rem;"></i>
+                        <p class="text-muted mt-2 mb-0">No hay parámetros configurados.</p>
+                        <small class="text-muted">Use el botón "Agregar" para registrar credenciales o parámetros.</small>
+                    </div>
+
+                    <!-- Tabla de configuraciones -->
+                    <div th:unless="${#lists.isEmpty(system.configs)}" class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4">Clave</th>
+                                    <th>Valor</th>
+                                    <th class="text-center">Tipo</th>
+                                    <th>Última actualización</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="cfg : ${system.configs}">
+                                    <td class="ps-4">
+                                        <code th:text="${cfg.configKey}">key</code>
+                                    </td>
+                                    <td>
+                                        <span th:if="${cfg.isSecret}" class="text-muted">
+                                            <i class="bi bi-lock-fill me-1"></i>••••••••
+                                        </span>
+                                        <code th:unless="${cfg.isSecret}" th:text="${cfg.configValue}">value</code>
+                                    </td>
+                                    <td class="text-center">
+                                        <span th:if="${cfg.isSecret}" class="badge bg-warning bg-opacity-10 text-warning-emphasis">
+                                            <i class="bi bi-shield-lock me-1"></i>Secreto
+                                        </span>
+                                        <span th:unless="${cfg.isSecret}" class="badge bg-light text-muted">
+                                            Público
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted"
+                                               th:text="${cfg.updatedAt != null ? #temporals.format(cfg.updatedAt, 'dd/MM/yyyy HH:mm') : '-'}">
+                                            fecha
+                                        </small>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel de acciones rápidas -->
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0">
+                        <i class="bi bi-lightning me-2 text-warning"></i>Acciones Rápidas
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div th:if="${hasConnector}">
+                        <p class="text-muted small mb-3">
+                            Ejecute acciones directas contra la API de
+                            <strong th:text="${system.name}">Sistema</strong>.
+                        </p>
+
+                        <div class="d-grid gap-2">
+                            <form th:action="@{/hub/systems/{code}/test(code=${system.code})}" method="post">
+                                <button type="submit" class="btn btn-outline-success w-100 text-start">
+                                    <i class="bi bi-wifi me-2"></i>
+                                    Probar Conexión
+                                    <small class="d-block text-muted ms-4">Verifica conectividad y credenciales</small>
+                                </button>
+                            </form>
+
+                            <form th:action="@{/hub/systems/{code}/actions/LOGIN(code=${system.code})}" method="post">
+                                <button type="submit" class="btn btn-outline-primary w-100 text-start">
+                                    <i class="bi bi-box-arrow-in-right me-2"></i>
+                                    Ingresar / Login
+                                    <small class="d-block text-muted ms-4">Autentica y obtiene un token de acceso</small>
+                                </button>
+                            </form>
+
+                            <form th:action="@{/hub/systems/{code}/actions/INGRESAR(code=${system.code})}" method="post">
+                                <button type="submit" class="btn btn-outline-info w-100 text-start">
+                                    <i class="bi bi-arrow-right-circle me-2"></i>
+                                    Ingresar al Sistema
+                                    <small class="d-block text-muted ms-4">Accede al sistema externo directamente</small>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div th:unless="${hasConnector}" class="text-center py-3">
+                        <i class="bi bi-plug text-muted" style="font-size: 2.5rem;"></i>
+                        <p class="text-muted mt-2 mb-0">
+                            No hay conector implementado para sistemas de tipo
+                            <strong th:text="${system.systemType}">TYPE</strong>.
+                        </p>
+                        <small class="text-muted">
+                            Implemente <code>IntegrationConnector</code> para habilitar acciones.
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Info de conectividad -->
+            <div class="card mt-3">
+                <div class="card-header bg-white py-3">
+                    <h6 class="mb-0">
+                        <i class="bi bi-info-circle me-2 text-info"></i>Información del Conector
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0 small">
+                        <li class="d-flex justify-content-between py-1 border-bottom">
+                            <span class="text-muted">Tipo de Sistema</span>
+                            <code th:text="${system.systemType}">TYPE</code>
+                        </li>
+                        <li class="d-flex justify-content-between py-1 border-bottom">
+                            <span class="text-muted">Autenticación</span>
+                            <code th:text="${system.authType}">AUTH</code>
+                        </li>
+                        <li class="d-flex justify-content-between py-1 border-bottom">
+                            <span class="text-muted">Conector disponible</span>
+                            <span th:if="${hasConnector}" class="text-success fw-medium">
+                                <i class="bi bi-check-lg"></i> Sí
+                            </span>
+                            <span th:unless="${hasConnector}" class="text-danger fw-medium">
+                                <i class="bi bi-x-lg"></i> No
+                            </span>
+                        </li>
+                        <li class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Nº de Parámetros</span>
+                            <span th:text="${system.configs != null ? #lists.size(system.configs) : 0}">0</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</th:block>
+</body>
+</html>

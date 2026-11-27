@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{hub/layout :: html(view='hub/system-form', pageTitle='Registrar Nuevo Sistema')}">
+<body>
+<th:block th:fragment="content">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/hub}">Dashboard</a></li>
+            <li class="breadcrumb-item active">Nuevo Sistema</li>
+        </ol>
+    </nav>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0">
+                        <i class="bi bi-plus-circle me-2 text-primary"></i>Registrar Nuevo Sistema Externo
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-4">
+                        Complete los datos del sistema externo que desea integrar al Hub.
+                        Las credenciales y parámetros se configuran después del registro.
+                    </p>
+
+                    <div class="alert alert-info py-2 px-3 mb-4 d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="bi bi-info-circle-fill me-1"></i>
+                            <strong>¿Vas a integrar GeoVictoria?</strong> Usa los parámetros predeterminados con un solo clic.
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="prefillGeoVictoria()">
+                            <i class="bi bi-magic me-1"></i>Autocompletar GeoVictoria
+                        </button>
+                    </div>
+
+                    <form th:action="@{/hub/systems}" method="post">
+                        <div class="row g-3">
+                            <!-- Código -->
+                            <div class="col-md-6">
+                                <label for="code" class="form-label fw-medium">
+                                    Código Único <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control" id="code" name="code"
+                                       placeholder="Ej: GEOVICTORIA" required
+                                       pattern="[A-Za-z0-9_]+"
+                                       title="Solo letras, números y guión bajo"
+                                       style="text-transform: uppercase;">
+                                <div class="form-text">Identificador único del sistema (sin espacios).</div>
+                            </div>
+
+                            <!-- Tipo de Sistema -->
+                            <div class="col-md-6">
+                                <label for="systemType" class="form-label fw-medium">
+                                    Tipo de Sistema <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select" id="systemType" name="systemType" required>
+                                    <option value="" disabled selected>Seleccione un tipo...</option>
+                                    <option th:each="type : ${systemTypes}"
+                                            th:value="${type}" th:text="${type}">TYPE</option>
+                                </select>
+                                <div class="form-text">Debe coincidir con un conector implementado para habilitar acciones.</div>
+                            </div>
+
+                            <!-- Nombre -->
+                            <div class="col-md-12">
+                                <label for="name" class="form-label fw-medium">
+                                    Nombre del Sistema <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control" id="name" name="name"
+                                       placeholder="Ej: GeoVictoria Control de Asistencia" required maxlength="100">
+                            </div>
+
+                            <!-- Descripción -->
+                            <div class="col-md-12">
+                                <label for="description" class="form-label fw-medium">Descripción</label>
+                                <textarea class="form-control" id="description" name="description"
+                                          rows="2" placeholder="Breve descripción del propósito de esta integración..."
+                                          maxlength="255"></textarea>
+                            </div>
+
+                            <!-- URL Base -->
+                            <div class="col-md-8">
+                                <label for="baseUrl" class="form-label fw-medium">
+                                    URL Base de la API <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-link-45deg"></i></span>
+                                    <input type="url" class="form-control" id="baseUrl" name="baseUrl"
+                                           placeholder="https://customerapi.geovictoria.com" required>
+                                </div>
+                                <div class="form-text">URL raíz (ej: <code>https://customerapi.geovictoria.com</code>). El conector invocará <code>/api/v1/Login</code>.</div>
+                            </div>
+
+                            <!-- Tipo de Autenticación -->
+                            <div class="col-md-4">
+                                <label for="authType" class="form-label fw-medium">
+                                    Tipo de Autenticación <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select" id="authType" name="authType" required>
+                                    <option value="" disabled selected>Seleccione...</option>
+                                    <option th:each="auth : ${authTypes}"
+                                            th:value="${auth}"
+                                            th:text="${auth.name() == 'NO_AUTH' ? 'No Auth (Sin cabecera de autenticación)' : auth}">AUTH</option>
+                                </select>
+                                <div class="form-text">Para GeoVictoria seleccione <code>NO_AUTH</code>.</div>
+                            </div>
+                        </div>
+
+                        <!-- Separador y botones -->
+                        <hr class="my-4">
+                        <div class="d-flex justify-content-between">
+                            <a th:href="@{/hub}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-1"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-hub-primary">
+                                <i class="bi bi-save me-1"></i>Registrar Sistema
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Ayuda -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h6><i class="bi bi-lightbulb me-2 text-warning"></i>¿Qué sigue después del registro?</h6>
+                    <ol class="text-muted small mb-0">
+                        <li class="mb-1">Ingrese al sistema recién creado desde el Dashboard.</li>
+                        <li class="mb-1">Configure las credenciales (API Key, usuario/contraseña, etc.) en la sección de Configuraciones.</li>
+                        <li class="mb-1">Pruebe la conexión con el botón "Probar Conexión".</li>
+                        <li>Use las acciones rápidas para interactuar con la API externa.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function prefillGeoVictoria() {
+            document.getElementById('code').value = 'GEOVICTORIA';
+            document.getElementById('systemType').value = 'GEOVICTORIA';
+            document.getElementById('name').value = 'GeoVictoria Control de Asistencia';
+            document.getElementById('description').value = 'Integración con API Customer GeoVictoria (Login POST /api/v1/Login, No Auth)';
+            document.getElementById('baseUrl').value = 'https://customerapi.geovictoria.com';
+            document.getElementById('authType').value = 'NO_AUTH';
+        }
+    </script>
+</th:block>
+</body>
+</html>
